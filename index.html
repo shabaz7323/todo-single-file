@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>React To‑Do App (Single File)</title>
+
+  <!-- React CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f6f8fa;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 700px;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    h1 { margin-top: 0; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+    button { padding: 10px 14px; border-radius: 8px; border: none; background: #2563eb; color: white; cursor: pointer; }
+    button.secondary { background: #6b7280; }
+    .filters button { background: #ddd; margin-right: 8px; color: black; }
+    .filters .active { background: #2563eb; color: white; }
+    .task-list { list-style: none; padding: 0; margin: 0; }
+    .task { padding: 10px; border: 1px solid #eee; border-radius: 8px; display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .task.completed span { text-decoration: line-through; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+
+    const STORAGE_KEY = "todo_single_file_v1";
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function App() {
+      const [tasks, setTasks] = React.useState([]);
+      const [text, setText] = React.useState("");
+      const [editingId, setEditingId] = React.useState(null);
+      const [filter, setFilter] = React.useState("all");
+
+      React.useEffect(() => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) setTasks(JSON.parse(saved));
+      }, []);
+
+      React.useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      }, [tasks]);
+
+      function addTask(e) {
+        e.preventDefault();
+        if (!text.trim()) return;
+
+        setTasks([{ id: uid(), text, completed: false }, ...tasks]);
+        setText("");
+      }
+
+      function saveEdit(e) {
+        e.preventDefault();
+        setTasks(tasks.map(t => t.id === editingId ? { ...t, text } : t));
+        setText("");
+        setEditingId(null);
+      }
+
+      const filtered = tasks.filter(t =>
+        filter === "active" ? !t.completed :
+        filter === "completed" ? t.completed :
+        true
+      );
+
+      return (
+        <div className="app">
+          <h1>To‑Do List</h1>
+
+          <form className="input-row" onSubmit={editingId ? saveEdit : addTask}>
+            <input
+              placeholder="Add a task..."
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button type="submit">{editingId ? "Save" : "Add"}</button>
+            {editingId && (
+              <button type="button" className="secondary" onClick={() => { setEditingId(null); setText("") }}>
+                Cancel
+              </button>
+            )}
+          </form>
+
+          <div className="controls">
+            <div className="filters">
+              {["all", "active", "completed"].map(f => (
+                <button
+                  key={f}
+                  className={filter === f ? "active" : ""}
+                  onClick={() => setFilter(f)}
+                >
+                  {f[0].toUpperCase() + f.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ul className="task-list">
+            {filtered.map(task => (
+              <li key={task.id} className={"task " + (task.completed ? "completed" : "")}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={task.completed}
+                    onChange={() => setTasks(tasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t))}
+                  />
+                  <span>{task.text}</span>
+                </label>
+
+                <div>
+                  <button className="secondary" onClick={() => { setEditingId(task.id); setText(task.text); }}>
+                    Edit
+                  </button>
+                  <button className="secondary" onClick={() => setTasks(tasks.filter(t => t.id !== task.id))}>
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
